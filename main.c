@@ -16,6 +16,8 @@
 #define STRELOAD_R   (*((volatile uint32_t *)0xE000E014))
 #define STRCURRENT_R (*((volatile uint32_t *)0xE000E018))
 
+#define MASK_BIT (0x11)
+
 void PORTF_init(void);
 
 int main(void)
@@ -45,9 +47,39 @@ void PORTF_init(void)
     GPIO_PORTF_PUR_R = 0x11;
 
     GPIO_PORTF_DATA_R = 0x00;
+
+    /* Interrupt Setting */
+    GPIO_PORTF_IM_R &= ~MASK_BIT;
+    GPIO_PORTF_IS_R &= ~MASK_BIT;
+
+    GPIO_PORTF_IBE_R &= ~MASK_BIT;
+    GPIO_PORTF_IEV_R &= ~MASK_BIT;
+
+    GPIO_PORTF_ICR_R |= MASK_BIT;
+    GPIO_PORTF_IM_R |= MASK_BIT;
+
+    /* Enabling & Priority Setting */
+    NVIC_EN0_R  |= (1 << 30);
+    NVIC_PRI7_R = (NVIC_PRI7_R | 0xFF0FFFFF);
+
+
 }
 
 void Systick_Handler(void)
 {
     GPIO_PORTF_DATA_R ^= GREEN;
+}
+
+void GPIOF_Handler(void)
+{
+    if (GPIO_PORTF_MIS_R & SW1)
+    {
+        GPIO_PORTF_DATA_R ^= RED;
+        GPIO_PORTF_ICR_R |= SW1;
+    }
+    if (GPIO_PORTF_MIS_R & SW2)
+    {
+        GPIO_PORTF_DATA_R ^= BLUE;
+        GPIO_PORTF_ICR_R |= SW2;
+    }
 }
